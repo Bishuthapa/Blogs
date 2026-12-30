@@ -40,7 +40,8 @@ const BlogSchema = new Schema<IBlog>(
 
 
 BlogSchema.index({createdAt: -1}); /* sorts by creation data */
-BlogSchema.index({published: 1}); /* filter by publish status */
+BlogSchema.index({published: 1, createdAt: -1}); /* published posts, newest first */
+BlogSchema.index({author: 1, createdAt: -1}); /* one author's posts, newest first */
 BlogSchema.index({tags: 1}); //it will help to search by tags
 
 

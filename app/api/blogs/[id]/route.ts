@@ -2,6 +2,7 @@ import { Blog } from "@/core/models/Blog.model";
 import { NextResponse } from "next/server";
 import connectDB from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
+import { revalidatePosts } from "@/lib/posts";
 import { UpdateBlogSchema } from "@/validators/blogSchema";
 import mongoose from "mongoose";
 
@@ -55,6 +56,7 @@ export async function PUT(request: Request, { params }: RouteParams) {
             { returnDocument: "after", runValidators: true }
         );
         if (!updatedBlog) return notFound();
+        revalidatePosts();
 
         return NextResponse.json(updatedBlog, { status: 200 });
     } catch (error) {
@@ -73,6 +75,7 @@ export async function DELETE(request: Request, { params }: RouteParams) {
         await connectDB();
         const deletedBlog = await Blog.findOneAndDelete({ _id: id, author: user.id });
         if (!deletedBlog) return notFound();
+        revalidatePosts();
 
         return NextResponse.json({ message: "Blog deleted successfully" }, { status: 200 });
     } catch (error) {
