@@ -69,6 +69,19 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000) in your browser.
 
+### Tests
+
+```bash
+npm test
+```
+
+This builds the site and checks accounts, post ownership, drafts and login redirects against it.
+GitHub runs the same command on every pull request (`.github/workflows/tests.yml`).
+
+To run it on your computer you need Node.js 24 and an empty MongoDB on port 27017, for example
+`docker run --rm -p 27017:27017 mongo:8`. Set `TEST_MONGODB_URI` for another port. Only local, empty
+databases are accepted, and no real email is sent.
+
 ---
 
 ## Project Structure
@@ -81,6 +94,7 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 ├── lib/              # DB connection, utilities
 ├── types/            # TypeScript interfaces
 ├── validators/       # Zod validation schemas
+├── tests/            # Account and access tests
 └── utils/            # Helper functions
 ```
 
