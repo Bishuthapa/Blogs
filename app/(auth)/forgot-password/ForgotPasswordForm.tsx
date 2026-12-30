@@ -10,7 +10,7 @@ export default function ForgotPasswordForm() {
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [sent, setSent] = useState(false);
+  const [sentTo, setSentTo] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -24,7 +24,7 @@ export default function ForgotPasswordForm() {
     setLoading(true);
     try {
       await axios.post("/api/auth/forgot-password", result.data);
-      setSent(true);
+      setSentTo(result.data.email);
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {
@@ -32,13 +32,13 @@ export default function ForgotPasswordForm() {
     }
   };
 
-  if (sent) {
+  if (sentTo) {
     return (
       <AuthPage
         title="Check your email"
-        intro={`If ${email} has an account, a reset link is on its way. It works for 1 hour. Check your spam folder too.`}
+        intro={`If ${sentTo} has an account, a reset link is on its way. It works for 1 hour. Check your spam folder too.`}
       >
-        <button type="button" onClick={() => setSent(false)} className={`text-sm ${linkClass}`}>
+        <button type="button" onClick={() => setSentTo("")} className={`text-sm ${linkClass}`}>
           Try a different email
         </button>
       </AuthPage>

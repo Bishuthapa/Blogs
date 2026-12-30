@@ -13,7 +13,7 @@ export default function SignupForm() {
   const [errors, setErrors] = useState<Partial<Record<keyof Values, string[]>>>({});
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [created, setCreated] = useState<{ emailSent: boolean } | null>(null);
+  const [created, setCreated] = useState<{ email: string; emailSent: boolean } | null>(null);
 
   const field = (name: keyof Values) => ({
     name,
@@ -37,7 +37,7 @@ export default function SignupForm() {
     setLoading(true);
     try {
       const res = await axios.post("/api/auth/signup", result.data);
-      setCreated({ emailSent: res.data.emailSent });
+      setCreated({ email: result.data.email, emailSent: res.data.emailSent });
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {
@@ -51,7 +51,7 @@ export default function SignupForm() {
         title="Account created"
         intro={
           created.emailSent
-            ? `We sent a link to ${data.email}. Open it within 1 hour to verify your email.`
+            ? `We sent a link to ${created.email}. Open it within 1 hour to verify your email.`
             : "Your account is ready, but we could not send the verification email. You can still log in."
         }
       >
