@@ -38,7 +38,7 @@ export async function POST(req: NextRequest) {
 
         return NextResponse.json({
             success: true,
-            message: "Password reset email sent successfully",
+            message: "If that email exists, a reset link has been sent",
         });
     }
     catch (error: unknown) {

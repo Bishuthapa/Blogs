@@ -41,7 +41,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: post.title,
     description,
     keywords: post.tags,
-    authors: [{ name: post.author.username, url: `/blog/profile/${post.author.id}` }],
+    authors: [
+      {
+        name: post.author.username,
+        url: post.author.id ? `/blog/profile/${post.author.id}` : undefined,
+      },
+    ],
     alternates: { canonical: url },
     openGraph: {
       type: "article",
@@ -74,7 +79,7 @@ export default async function Page({ params }: Props) {
     author: {
       "@type": "Person",
       name: post.author.username,
-      url: `${SITE_URL}/blog/profile/${post.author.id}`,
+      url: post.author.id ? `${SITE_URL}/blog/profile/${post.author.id}` : undefined,
     },
   };
 

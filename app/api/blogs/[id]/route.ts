@@ -46,7 +46,7 @@ export async function PUT(request: Request, { params }: RouteParams) {
 
         const result = UpdateBlogSchema.safeParse(await request.json().catch(() => null));
         if (!result.success) {
-            return NextResponse.json({ error: "Invalid blog data" }, { status: 400 });
+            return NextResponse.json({ error: result.error.issues[0].message }, { status: 400 });
         }
 
         await connectDB();

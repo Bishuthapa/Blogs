@@ -15,11 +15,13 @@ export type PostSummary = {
   id: string;
   title: string;
   excerpt: string;
+  readingMinutes: number;
   tags: string[];
   published: boolean;
   createdAt: string;
   updatedAt: string;
-  author: { id: string; username: string };
+  /** id is null when the account no longer exists. */
+  author: { id: string | null; username: string };
 };
 
 export type Post = PostSummary & { content: string };
