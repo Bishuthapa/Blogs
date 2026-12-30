@@ -54,21 +54,17 @@ export async function POST(req : NextRequest){
         const saveUser = await newUser.save();
 
 
-        try{
-            await sendEmail({
-                email,
-                emailType : "verify",
-                userId : saveUser._id
-            })
-        }catch(emailError){
-            if(emailError instanceof Error){
-            console.error("Email sending failed:", emailError);
-            }
-        }
+        // sendEmail logs its own errors; the account stays usable without the email.
+        const { success: emailSent } = await sendEmail({
+            email,
+            emailType : "verify",
+            userId : saveUser._id
+        });
 
         return NextResponse.json({
             success : true,
-            message: "Account created! Please check you email to verify.",
+            message: "Account created",
+            emailSent,
             data: {
                 username: saveUser.username,
                 email: saveUser.email,

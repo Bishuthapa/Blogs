@@ -43,7 +43,7 @@ export async function POST(req: NextRequest) {
         if (!validPassword) {
             return NextResponse.json({
                 success: false,
-                message: "Invalid password"
+                message: "Invalid email or password"
             },
                 {
                     status: 401
