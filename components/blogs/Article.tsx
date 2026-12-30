@@ -14,7 +14,7 @@ export default function Article({ post }: { post: Post }) {
           <ChevronLeft className="h-4 w-4" /> All posts
         </Link>
         <div className="flex items-center gap-2">
-          <DeletePost postId={post.id} title={post.title} authorId={post.author.id} />
+          <DeletePost postId={post.id} title={post.title} author={post.author} />
           <EditLink postId={post.id} authorId={post.author.id} />
         </div>
       </div>

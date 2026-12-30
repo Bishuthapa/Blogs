@@ -1,7 +1,7 @@
 import { Blog } from "@/core/models/Blog.model";
 import { NextResponse } from "next/server";
 import connectDB from "@/lib/db";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUser, isAdmin } from "@/lib/auth";
 import { revalidatePosts } from "@/lib/posts";
 import { UpdateBlogSchema } from "@/validators/blogSchema";
 import mongoose from "mongoose";
@@ -10,7 +10,7 @@ type RouteParams = { params: Promise<{ id: string }> };
 
 const invalidId = () => NextResponse.json({ error: "Invalid blog ID format" }, { status: 400 });
 const unauthorized = () => NextResponse.json({ error: "Unauthorized. Please login first." }, { status: 401 });
-// Also returned for posts the user does not own, so drafts are not revealed.
+// Also returned for posts the user may not see or change, so drafts are not revealed.
 const notFound = () => NextResponse.json({ error: "Blog not found" }, { status: 404 });
 
 function serverError(action: string, error: unknown) {
@@ -73,7 +73,9 @@ export async function DELETE(request: Request, { params }: RouteParams) {
         if (!user) return unauthorized();
 
         await connectDB();
-        const deletedBlog = await Blog.findOneAndDelete({ _id: id, author: user.id });
+        // Admins can remove anyone's published post. Other people's drafts stay private.
+        const allowed = isAdmin(user) ? { $or: [{ author: user.id }, { published: true }] } : { author: user.id };
+        const deletedBlog = await Blog.findOneAndDelete({ _id: id, ...allowed });
         if (!deletedBlog) return notFound();
         revalidatePosts();
 
