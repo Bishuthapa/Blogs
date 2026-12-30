@@ -53,9 +53,10 @@ Create a `.env.local` file in the root:
 
 ```env
 MONGODB_URI=your_mongodb_atlas_connection_string
-JWT_SECRET=your_jwt_secret_key
+TOKEN_SECRET=your_jwt_secret_key
 MAILTRAP_TOKEN=your_mailtrap_token
 NEXT_PUBLIC_BASE_URL=http://localhost:3000
+NEXT_PUBLIC_APP_URL=http://localhost:3000
 ```
 
 ### Run Locally

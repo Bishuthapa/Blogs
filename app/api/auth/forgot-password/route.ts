@@ -4,10 +4,9 @@ import connectDB from "@/lib/db";
 import { User } from "@/core/models/User.model";
 import { sendEmail } from "@/utils/mailer";
 
-connectDB();
-
 export async function POST(req: NextRequest) {
     try {
+        await connectDB();
         const body = await req.json();
         const result = ForgetPasswordSchema.safeParse(body);
 

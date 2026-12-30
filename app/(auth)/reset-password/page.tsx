@@ -37,14 +37,12 @@ function ResetPasswordForm() {
         setLoading(true);
 
         try {
-            console.log("Resetting password with token:", token);
             
             const res = await axios.post("/api/auth/reset-password", {
                 token,
                 password,
             });
 
-            console.log("Reset response:", res.data);
             
             toast.success(res.data.message || "Password reset successfully!");
             

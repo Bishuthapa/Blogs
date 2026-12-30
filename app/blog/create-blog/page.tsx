@@ -9,7 +9,7 @@ export default function Blog() {
         title: "",
         tags: "",
         content: "",
-        published: false,
+        published: true,
     });
 
     const route = useRouter();
@@ -28,7 +28,7 @@ export default function Blog() {
         setLoading(true);
 
         try {
-             await axios.post("/api/blogs", {
+             const res = await axios.post("/api/blogs", {
                 title: data.title.trim(),
                 tags: data.tags
                     .split(",")
@@ -46,10 +46,10 @@ export default function Blog() {
                 title: "",
                 tags: "",
                 content: "",
-                published: false,
+                published: true,
             });
 
-            route.push("/blog") 
+            route.push(data.published ? "/blog" : `/blog/${res.data._id}`) 
         } catch (err) {
             if (err instanceof Error)
                 console.log(err);

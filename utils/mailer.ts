@@ -51,7 +51,6 @@ export const sendEmail = async ({
       `,
     });
 
-    console.log("Email sent with token:", rawToken);
     return { success: true };
   } catch (error) {
     console.error("Email error:", error);
