@@ -10,8 +10,9 @@ export const POSTS_PER_PAGE = 12;
 
 const POSTS_TAG = "posts";
 const EXCERPT_LENGTH = 300;
-// Vercel keeps cached data between deployments: change VERSION when the stored shape changes.
-const VERSION = "v2";
+// Cached data can outlive a build. A new key per build stops a deploy from bringing
+// back deleted or unpublished posts, or data in an older shape. Set in next.config.ts.
+const VERSION = process.env.CACHE_VERSION ?? "dev";
 // Writes clear the cache at once. The hour is only a safety net for direct database edits.
 const CACHE_OPTIONS = { tags: [POSTS_TAG], revalidate: 3600 };
 
