@@ -8,7 +8,8 @@ import PostBody from "@/components/PostBody";
 import { postPath } from "@/lib/slug";
 import { countWords, readingMinutes } from "@/lib/text";
 import TagInput from "./TagInput";
-import Toolbar, { handleShortcut } from "./Toolbar";
+import Toolbar, { handleShortcut, insertQuietly } from "./Toolbar";
+import { useImageUploads } from "./use-image-uploads";
 
 export type PostDraft = { title: string; content: string; tags: string[] };
 export type ExistingPost = PostDraft & { id: string; published: boolean };
@@ -34,6 +35,13 @@ function writeLocal(key: string, draft: PostDraft | null): boolean {
   } catch {
     return false;
   }
+}
+
+/** A picture gets its own paragraph, so it does not split a line of text. */
+function asParagraph(markdown: string, before: string, after: string): string {
+  const start = !before || before.endsWith("\n\n") ? "" : before.endsWith("\n") ? "\n" : "\n\n";
+  const end = after.startsWith("\n\n") ? "" : after.startsWith("\n") ? "\n" : "\n\n";
+  return start + markdown + end;
 }
 
 /** A textarea that grows with its text: a hidden copy sets the height. */
@@ -66,15 +74,60 @@ export default function PostEditor({ userId, post }: EditorProps) {
   const [saving, setSaving] = useState(false);
   const titleRef = useRef<HTMLTextAreaElement>(null);
   const contentRef = useRef<HTMLTextAreaElement>(null);
+  // The text area the author has clicked in. Until then its cursor position means nothing.
+  const touched = useRef<HTMLTextAreaElement>(null);
+  // An upload finishes long after it started and must see what was typed meanwhile.
+  const latest = useRef(draft);
+
+  const pictures = useImageUploads();
+  // Saving leaves the page, which would lose a picture that is still on its way.
+  const locked = saving || pictures.current !== null;
 
   const update = (change: Partial<PostDraft>) => {
-    const next = { ...draft, ...change };
+    const next = { ...latest.current, ...change };
+    pictures.followEdit(latest.current.content, next.content);
+    latest.current = next;
     setDraft(next);
     setStatus(writeLocal(storageKey, next) ? "kept" : "not-kept");
   };
 
+  const insertPicture = (position: number, markdown: string) => {
+    const { content } = latest.current;
+    const text = asParagraph(markdown, content.slice(0, position), content.slice(position));
+    const area = contentRef.current;
+    if (area && document.activeElement === area) insertQuietly(area, position, text);
+    else update({ content: content.slice(0, position) + text + content.slice(position) });
+    return text.length;
+  };
+
+  const addPictures = (files: File[]) => {
+    const area = contentRef.current;
+    const known = area !== null && touched.current === area;
+    const position = known ? area.selectionEnd : latest.current.content.length;
+    pictures.add(files, position, insertPicture);
+  };
+
+  const handlePaste = (e: React.ClipboardEvent) => {
+    // Word and Excel add a picture of the copied text. Then the text is what the author wants.
+    if (!e.clipboardData.files.length || e.clipboardData.getData("text/plain")) return;
+    e.preventDefault();
+    addPictures(Array.from(e.clipboardData.files));
+  };
+
+  const hasFiles = (e: React.DragEvent) => e.dataTransfer.types.includes("Files");
+  const handleDrop = (e: React.DragEvent) => {
+    if (!hasFiles(e)) return;
+    // Otherwise the browser leaves the editor and opens the file.
+    e.preventDefault();
+    if (saving) return;
+    if (preview) toast.error("Switch to Write to add pictures");
+    else addPictures(Array.from(e.dataTransfer.files));
+  };
+
   const discard = () => {
     writeLocal(storageKey, null);
+    pictures.cancel();
+    latest.current = original;
     setDraft(original);
     setRestored(null);
     setStatus("");
@@ -127,7 +180,11 @@ export default function PostEditor({ userId, post }: EditorProps) {
     `rounded-md px-3 py-1.5 text-sm font-medium ${active ? "bg-foreground/10" : "text-muted hover:text-foreground"}`;
 
   return (
-    <main className="mx-auto max-w-3xl px-4 pb-24 sm:px-6">
+    <main
+      className="mx-auto max-w-3xl px-4 pb-24 sm:px-6"
+      onDragOver={(e) => hasFiles(e) && e.preventDefault()}
+      onDrop={handleDrop}
+    >
       <h1 className="sr-only">{post ? "Edit post" : "Write a post"}</h1>
 
       <div className="sticky top-0 z-10 -mx-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line bg-background px-4 py-3 sm:-mx-6 sm:px-6">
@@ -148,7 +205,7 @@ export default function PostEditor({ userId, post }: EditorProps) {
           </span>
           <button
             type="button"
-            disabled={saving}
+            disabled={locked}
             onClick={() => save(false)}
             className="rounded-full border border-line px-4 py-1.5 text-sm font-medium hover:border-foreground/40 disabled:opacity-50"
           >
@@ -156,13 +213,35 @@ export default function PostEditor({ userId, post }: EditorProps) {
           </button>
           <button
             type="button"
-            disabled={saving}
+            disabled={locked}
             onClick={() => save(true)}
             className="rounded-full bg-foreground px-4 py-1.5 text-sm font-medium text-background hover:opacity-85 disabled:opacity-50"
           >
             {post?.published ? "Update" : "Publish"}
           </button>
         </div>
+        {pictures.current && (
+          <div className="flex w-full items-center gap-3 text-sm text-muted">
+            <p className="flex min-w-0 gap-1">
+              <span className="truncate">Adding {pictures.current.name}</span>
+              <span className="shrink-0">
+                {pictures.current.percent < 100 ? `${pictures.current.percent}%` : "· almost done"}
+                {pictures.current.waiting > 0 && ` · ${pictures.current.waiting} more`}
+              </span>
+            </p>
+            <div
+              role="progressbar"
+              aria-label="Picture upload"
+              aria-valuenow={pictures.current.percent}
+              className="h-1.5 min-w-12 flex-1 overflow-hidden rounded-full bg-foreground/10"
+            >
+              <div className="h-full bg-accent transition-[width]" style={{ width: `${pictures.current.percent}%` }} />
+            </div>
+            <button type="button" onClick={pictures.cancel} className="font-medium text-foreground underline underline-offset-4">
+              Cancel
+            </button>
+          </div>
+        )}
       </div>
 
       {restored && (
@@ -211,7 +290,7 @@ export default function PostEditor({ userId, post }: EditorProps) {
           </div>
 
           <div className="mb-6 mt-6 border-y border-line py-1.5">
-            <Toolbar area={contentRef} />
+            <Toolbar area={contentRef} onPictures={addPictures} />
           </div>
 
           <GrowingTextarea
@@ -222,6 +301,10 @@ export default function PostEditor({ userId, post }: EditorProps) {
             value={draft.content}
             onChange={(e) => update({ content: e.target.value })}
             onKeyDown={handleShortcut}
+            onFocus={(e) => {
+              touched.current = e.currentTarget;
+            }}
+            onPaste={handlePaste}
           />
 
           <p className="mt-6 border-t border-line pt-3 text-sm text-muted">
