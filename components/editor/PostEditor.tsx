@@ -51,14 +51,17 @@ function GrowingTextarea({ sizing, ...props }: React.ComponentProps<"textarea"> 
   );
 }
 
-export default function PostEditor({ post }: { post?: ExistingPost }) {
+export type EditorProps = { userId: string; post?: ExistingPost };
+
+export default function PostEditor({ userId, post }: EditorProps) {
   const router = useRouter();
-  const storageKey = `post-draft:${post?.id ?? "new"}`;
+  // Per account, so people sharing a browser do not see each other's writing.
+  const storageKey = `post-draft:${userId}:${post?.id ?? "new"}`;
   const original: PostDraft = post ? { title: post.title, content: post.content, tags: post.tags } : EMPTY;
 
   const [restored, setRestored] = useState(() => readLocal(storageKey));
   const [draft, setDraft] = useState<PostDraft>(restored ?? original);
-  const [status, setStatus] = useState("");
+  const [status, setStatus] = useState<"" | "kept" | "not-kept">("");
   const [preview, setPreview] = useState(false);
   const [saving, setSaving] = useState(false);
   const titleRef = useRef<HTMLTextAreaElement>(null);
@@ -67,7 +70,7 @@ export default function PostEditor({ post }: { post?: ExistingPost }) {
   const update = (change: Partial<PostDraft>) => {
     const next = { ...draft, ...change };
     setDraft(next);
-    setStatus(writeLocal(storageKey, next) ? "Kept in this browser" : "Not saved yet");
+    setStatus(writeLocal(storageKey, next) ? "kept" : "not-kept");
   };
 
   const discard = () => {
@@ -98,14 +101,22 @@ export default function PostEditor({ post }: { post?: ExistingPost }) {
       router.push(published ? postPath(saved) : `/blog/preview/${saved.id}`);
       router.refresh();
     } catch (err) {
-      setSaving(false);
       if (axios.isAxiosError(err) && err.response?.status === 401) {
+        // Leaving the page is only safe once the writing is really stored.
+        if (!writeLocal(storageKey, draft)) {
+          setSaving(false);
+          toast.error("Your login expired and this browser cannot keep your writing. Copy your text, then log in again.", {
+            duration: 15000,
+          });
+          return;
+        }
         toast.error("Your login expired. Log in again; your writing is kept in this browser.");
         await new Promise((resolve) => setTimeout(resolve, 2000));
         // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- full load refreshes the header
         window.location.assign(`/login?redirect=${encodeURIComponent(window.location.pathname)}`);
         return;
       }
+      setSaving(false);
       const message = axios.isAxiosError(err) ? err.response?.data?.error : null;
       toast.error(message || "Could not save. Check your connection and try again.");
     }
@@ -129,8 +140,11 @@ export default function PostEditor({ post }: { post?: ExistingPost }) {
           </button>
         </div>
         <div className="flex items-center gap-2">
-          <span role="status" className="mr-1 hidden text-sm text-muted sm:inline">
-            {saving ? "Saving…" : status}
+          <span
+            role="status"
+            className={`mr-1 text-sm ${status === "not-kept" ? "text-danger" : "hidden text-muted sm:inline"}`}
+          >
+            {saving ? "Saving…" : { "": "", kept: "Kept in this browser", "not-kept": "Not saved" }[status]}
           </span>
           <button
             type="button"
@@ -154,7 +168,7 @@ export default function PostEditor({ post }: { post?: ExistingPost }) {
       {restored && (
         <p className="mt-4 flex flex-wrap items-center gap-x-3 rounded-lg bg-foreground/5 px-4 py-2.5 text-sm">
           We restored your unsaved writing.
-          <button type="button" onClick={discard} className="font-medium text-accent underline underline-offset-4">
+          <button type="button" disabled={saving} onClick={discard} className="font-medium text-accent underline underline-offset-4">
             {post ? "Go back to the saved version" : "Start fresh"}
           </button>
         </p>
@@ -172,7 +186,8 @@ export default function PostEditor({ post }: { post?: ExistingPost }) {
           )}
         </article>
       ) : (
-        <div className="pt-10">
+        // Locked while saving: text typed then would not reach the server.
+        <fieldset disabled={saving} className="min-w-0 pt-10 disabled:opacity-60">
           <GrowingTextarea
             ref={titleRef}
             sizing="min-h-12 text-4xl font-bold leading-tight tracking-tight sm:text-5xl sm:leading-tight"
@@ -213,7 +228,7 @@ export default function PostEditor({ post }: { post?: ExistingPost }) {
             {words} {words === 1 ? "word" : "words"}
             {words > 0 && ` · ${readingMinutes(draft.content)} min read`}
           </p>
-        </div>
+        </fieldset>
       )}
     </main>
   );
