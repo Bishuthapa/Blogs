@@ -3,14 +3,16 @@ import { notFound } from "next/navigation";
 import mongoose from "mongoose";
 import Link from "next/link";
 import { getUsersBlogs } from "@/lib/hora";
+import { getCurrentUser } from "@/lib/auth";
 import { BlogWithAuthor } from "@/types";
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
     const { id } = await params;
 
     if (!mongoose.Types.ObjectId.isValid(id)) return notFound();
 
-        const blogs = await getUsersBlogs({ id });
-        console.log(blogs);
+        // Authors see their own drafts; everyone else sees published posts only.
+        const user = await getCurrentUser();
+        const blogs = await getUsersBlogs({ id, includeDrafts: user?.id === id });
 
         if (!blogs) return notFound();
 

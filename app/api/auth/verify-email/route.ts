@@ -3,10 +3,9 @@ import connectDB from "@/lib/db";
 import { User } from "@/core/models/User.model";
 import crypto from "crypto";
 
-connectDB();
-
 export async function POST(req: NextRequest) {
     try {
+        await connectDB();
         const body = await req.json();
         const { token } = body;
 

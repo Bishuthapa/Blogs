@@ -5,10 +5,9 @@ import { User } from "@/core/models/User.model";
 import bcryptjs from "bcryptjs";
 import crypto from "crypto";
 
-connectDB();
-
 export async function POST(req: NextRequest) {
     try {
+        await connectDB();
         const body = await req.json();
         const result = ResetPasswordSchema.safeParse(body);
 

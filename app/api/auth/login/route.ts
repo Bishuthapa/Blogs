@@ -5,11 +5,10 @@ import { User } from "@/core/models/User.model";
 import jwt from "jsonwebtoken";
 import bcryptjs from "bcryptjs";
 
-await connectDB();
-
 export async function POST(req: NextRequest) {
 
     try {
+        await connectDB();
         const body = await req.json();
         const result = LoginSchema.safeParse(body);
 

@@ -52,7 +52,6 @@ export async function POST(req : NextRequest){
         })
         
         const saveUser = await newUser.save();
-        console.log(saveUser);
 
 
         try{

@@ -6,6 +6,7 @@ export async function getBlogs() {
   await connectDB();
 
   const blogs = await Blog.aggregate([
+    { $match: { published: true } },
     { $sort: { createdAt: -1 } },
     {
       $lookup: {

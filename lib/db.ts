@@ -2,10 +2,6 @@ import mongoose from 'mongoose'
 import { DB_NAME } from '@/constants'
 
 
-const MongoBDURI = process.env.MONGODB_URI;
-if (!MongoBDURI) {
-    throw new Error("Please provide the mongoDB URI to the .env file");
-}
 
 interface CachedConnection {
     conn: typeof mongoose | null,  //final connected mongoose instance
@@ -36,6 +32,10 @@ export default async function connectDB(): Promise<typeof mongoose> {
     //if we don't have a connection promise, create one
 
     if(!cached.promise){
+        const MongoBDURI = process.env.MONGODB_URI;
+        if (!MongoBDURI) {
+            throw new Error("Please provide the mongoDB URI to the .env file");
+        }
         const opts= {
             //suggest by AI i don't know what this is & how it work
             bufferCommands :false , // it says--[Disable mongooes buffering to fail fast]
