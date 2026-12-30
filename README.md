@@ -55,9 +55,11 @@ Create a `.env.local` file in the root:
 MONGODB_URI=your_mongodb_atlas_connection_string
 TOKEN_SECRET=your_jwt_secret_key
 MAILTRAP_TOKEN=your_mailtrap_token
-NEXT_PUBLIC_BASE_URL=http://localhost:3000
 NEXT_PUBLIC_APP_URL=http://localhost:3000
 ```
+
+`MONGODB_URI` is also needed by `npm run build`, because published posts are built into static pages.
+The public address of the site is set in `lib/site.ts`.
 
 ### Run Locally
 
