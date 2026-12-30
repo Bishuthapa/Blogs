@@ -1,9 +1,22 @@
 
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import jwt from "jsonwebtoken";
+
+// An expired cookie counts as logged out, so /login stays reachable.
+function isLoggedIn(request: NextRequest): boolean {
+    const token = request.cookies.get("token")?.value;
+    if (!token || !process.env.TOKEN_SECRET) return false;
+    try {
+        jwt.verify(token, process.env.TOKEN_SECRET);
+        return true;
+    } catch {
+        return false;
+    }
+}
 
 export function proxy(request: NextRequest) {
-    const token = request.cookies.get("token")?.value;
+    const loggedIn = isLoggedIn(request);
 
     // Protected routes that require authentication
     const protectedRoutes = ["/blog/create-blog"];
@@ -18,14 +31,14 @@ export function proxy(request: NextRequest) {
     );
 
     // If accessing protected route without token, redirect to login
-    if (isProtectedRoute && !token) {
+    if (isProtectedRoute && !loggedIn) {
         const loginUrl = new URL("/login", request.url);
         loginUrl.searchParams.set("redirect", request.nextUrl.pathname);
         return NextResponse.redirect(loginUrl);
     }
 
     // If accessing auth routes with token, redirect to blog
-    if (isAuthRoute && token) {
+    if (isAuthRoute && loggedIn) {
         return NextResponse.redirect(new URL("/blog", request.url));
     }
 
