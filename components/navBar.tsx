@@ -1,26 +1,52 @@
 "use client";
 
+import axios from "axios";
 import Link from "next/link";
+import toast from "react-hot-toast";
 import ThemeToggle from "./ThemeToggle";
 
-export default function NavBar() {
+export default function NavBar({ userId }: { userId: string | null }) {
+  const logout = async () => {
+    try {
+      await axios.post("/api/auth/logout");
+      // Full page load, so no page keeps showing logged-in content.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      window.location.assign("/blog");
+    } catch {
+      toast.error("Could not log out. Try again.");
+    }
+  };
+
+  const item = "whitespace-nowrap text-muted hover:text-foreground";
+
   return (
-    <nav>
-      <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3 text-base">
-        <Link
-          href="/blog"
-          className="font-semibold tracking-wide hover:opacity-80 hover:text-amber-700"
-        >
-          Blogs
+    <nav aria-label="Main" className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
+      <Link href="/blog" className="text-lg font-bold tracking-tight hover:text-accent">
+        Blogs
+      </Link>
+      <div className="flex items-center gap-4 text-sm font-medium sm:gap-6">
+        <Link href="/blog/create-blog" className={item}>
+          Write
         </Link>
-        <div className="flex items-center gap-4">
-          <Link href="/" className="hover:underline hover:text-amber-700">
-            Home
-          </Link>
-          <Link href="/blog/create-blog" className="hover:underline hover:text-amber-700">
-            Create
-          </Link>
-        </div>
+        {userId ? (
+          <>
+            <Link href={`/blog/profile/${userId}`} className={item}>
+              My posts
+            </Link>
+            <button type="button" onClick={logout} className={item}>
+              Log out
+            </button>
+          </>
+        ) : (
+          <>
+            <Link href="/login" className={item}>
+              Log in
+            </Link>
+            <Link href="/signup" className={item}>
+              Sign up
+            </Link>
+          </>
+        )}
         <ThemeToggle />
       </div>
     </nav>
