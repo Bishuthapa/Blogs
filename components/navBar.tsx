@@ -3,9 +3,12 @@
 import axios from "axios";
 import Link from "next/link";
 import toast from "react-hot-toast";
+import { useUserId } from "@/lib/use-user";
 import ThemeToggle from "./ThemeToggle";
 
-export default function NavBar({ userId }: { userId: string | null }) {
+export default function NavBar() {
+  const userId = useUserId();
+
   const logout = async () => {
     try {
       await axios.post("/api/auth/logout");
@@ -18,6 +21,8 @@ export default function NavBar({ userId }: { userId: string | null }) {
   };
 
   const item = "whitespace-nowrap text-muted hover:text-foreground";
+  // Holds the space until login state is known, so the header does not jump.
+  const guestItem = userId === undefined ? `${item} invisible` : item;
 
   return (
     <nav aria-label="Main" className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
@@ -39,10 +44,10 @@ export default function NavBar({ userId }: { userId: string | null }) {
           </>
         ) : (
           <>
-            <Link href="/login" className={item}>
+            <Link href="/login" className={guestItem}>
               Log in
             </Link>
-            <Link href="/signup" className={item}>
+            <Link href="/signup" className={guestItem}>
               Sign up
             </Link>
           </>
