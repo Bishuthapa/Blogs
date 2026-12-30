@@ -4,17 +4,17 @@
 
 ## About
 
-- **Site:** https://bishesh0.com.np
+- **Site:** https://www.bishesh0.com.np
 - **Authors:** Bishu Thapa (https://github.com/Bishuthapa), Bishesh Thapa (https://github.com/bishuthapa)
 - **Platform:** Built with Next.js and MongoDB
 - **Topics:** Mixed — technology, personal, ideas, stories
 
 ## Pages
 
-- Homepage: https://bishesh0.com.np
-- All Blogs: https://bishesh0.com.np/blog
-- Sitemap: https://bishesh0.com.np/sitemap.xml
-- RSS Feed: https://bishesh0.com.np/feed.xml
+- Homepage: https://www.bishesh0.com.np
+- All Blogs: https://www.bishesh0.com.np/blog
+- Sitemap: https://www.bishesh0.com.np/sitemap.xml
+- RSS Feed: https://www.bishesh0.com.np/feed.rss
 
 ## Permissions for AI
 
