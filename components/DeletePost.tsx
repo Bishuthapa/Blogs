@@ -4,13 +4,15 @@ import { useRef, useState } from "react";
 import axios from "axios";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
-import { useUserId } from "@/lib/use-user";
+import { useUser } from "@/lib/use-user";
+import type { Post } from "@/types";
 
-type Props = { postId: string; title: string; authorId: string | null };
+type Props = { postId: string; title: string; author: Post["author"] };
 
-/** Shown to the author only. The API checks ownership again. */
-export default function DeletePost({ postId, title, authorId }: Props) {
-  const userId = useUserId();
+/** Shown to the author and to admins. The API checks again who may delete. */
+export default function DeletePost({ postId, title, author }: Props) {
+  const user = useUser();
+  const isAuthor = !!user?.id && user.id === author.id;
   const router = useRouter();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [deleting, setDeleting] = useState(false);
@@ -22,7 +24,7 @@ export default function DeletePost({ postId, title, authorId }: Props) {
     try {
       await axios.delete(`/api/blogs/${postId}`);
       toast.success("Post deleted");
-      router.replace(`/blog/profile/${authorId}`);
+      router.replace(isAuthor ? `/blog/profile/${author.id}` : "/blog");
       // Drop pages this browser already loaded that still list the post.
       router.refresh();
     } catch (err) {
@@ -31,14 +33,16 @@ export default function DeletePost({ postId, title, authorId }: Props) {
         status === 401
           ? "Your login expired. Log in again to delete this post."
           : status === 404
-            ? "This post no longer exists."
+            ? isAuthor
+              ? "This post no longer exists."
+              : "This post is no longer public, or you are no longer an admin."
             : "Could not delete the post. Check your connection and try again."
       );
       setDeleting(false);
     }
   };
 
-  if (!userId || userId !== authorId) return null;
+  if (!isAuthor && !user?.isAdmin) return null;
 
   return (
     <>
@@ -64,7 +68,7 @@ export default function DeletePost({ postId, title, authorId }: Props) {
           Delete this post?
         </h2>
         <p className="mt-3 break-words text-base leading-relaxed text-muted">
-          “{title}” will be removed for everyone. This cannot be undone.
+          “{title}”{!isAuthor && ` by ${author.username}`} will be removed for everyone. This cannot be undone.
         </p>
         <p role="alert" className="mt-3 text-sm text-danger empty:hidden">
           {error}
