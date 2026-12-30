@@ -56,10 +56,25 @@ MONGODB_URI=your_mongodb_atlas_connection_string
 TOKEN_SECRET=your_jwt_secret_key
 MAILTRAP_TOKEN=your_mailtrap_token
 NEXT_PUBLIC_APP_URL=http://localhost:3000
+# Optional, see "Admin accounts"
+ADMIN_USER_IDS=
 ```
 
 `MONGODB_URI` is also needed by `npm run build`, because published posts are built into static pages.
 The public address of the site is set in `lib/site.ts`.
+
+### Admin accounts
+
+An admin can delete anyone's published post. Admins cannot edit other people's posts or see their drafts.
+Everyone else can delete only their own posts.
+
+1. Log in and open your profile. Your user id is the last part of the address: `/blog/profile/<id>`.
+2. Set `ADMIN_USER_IDS` to that id. Separate several ids with commas.
+3. Restart the app. On Vercel, add the variable under **Settings → Environment Variables** for Production, then redeploy.
+
+Without this setting nobody is an admin. To remove an admin, take the id out and restart or redeploy.
+It takes effect as soon as the app is running again, even if that person is still logged in.
+The setting is only read on the server, so do not give it a `NEXT_PUBLIC_` prefix.
 
 ### Run Locally
 
