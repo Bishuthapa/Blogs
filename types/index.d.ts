@@ -10,19 +10,21 @@ export interface IBlog extends Document {
     updatedAt : Date
 }
 
-export type BlogWithAuthor = {
-  _id: string;
+/** A post as pages receive it: plain JSON values, without the full text. */
+export type PostSummary = {
+  id: string;
   title: string;
-  content: string;
+  excerpt: string;
+  readingMinutes: number;
   tags: string[];
   published: boolean;
-  createdAt: Date;
-  updatedAt: Date;
-  author: {
-    _id: string;
-    username: string;
-  };
+  createdAt: string;
+  updatedAt: string;
+  /** id is null when the account no longer exists. */
+  author: { id: string | null; username: string };
 };
+
+export type Post = PostSummary & { content: string };
 
 export interface creatBlog {
     title: string,

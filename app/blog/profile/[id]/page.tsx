@@ -1,38 +1,37 @@
 import type { Metadata } from "next";
-import { cache } from "react";
 import mongoose from "mongoose";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import PostList from "@/components/PostList";
-import { User } from "@/core/models/User.model";
 import { getCurrentUser } from "@/lib/auth";
-import connectDB from "@/lib/db";
-import { getUsersBlogs } from "@/lib/hora";
+import { getAuthor, getAuthorPosts, getOwnPosts } from "@/lib/posts";
 import { formatDate } from "@/lib/text";
-import { BlogWithAuthor } from "@/types";
 
 type Props = { params: Promise<{ id: string }> };
 
-const getAuthor = cache(async (id: string) => {
-  if (!mongoose.Types.ObjectId.isValid(id)) return null;
-  await connectDB();
-  return User.findById(id).select("username createdAt").lean();
-});
+async function loadAuthor(id: string) {
+  return mongoose.isObjectIdOrHexString(id) ? getAuthor(id) : null;
+}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const author = await getAuthor((await params).id);
-  return { title: author ? `Posts by ${author.username}` : "Author not found" };
+  const { id } = await params;
+  const author = await loadAuthor(id);
+  if (!author) return { title: "Author not found" };
+  return {
+    title: `Posts by ${author.username}`,
+    alternates: { canonical: `/blog/profile/${id}` },
+  };
 }
 
 export default async function Page({ params }: Props) {
   const { id } = await params;
-  const author = await getAuthor(id);
+  const author = await loadAuthor(id);
   if (!author) notFound();
 
   // Authors see their own drafts; everyone else sees published posts only.
   const user = await getCurrentUser();
   const isOwner = user?.id === id;
-  const posts: BlogWithAuthor[] = await getUsersBlogs({ id, includeDrafts: isOwner });
+  const posts = isOwner ? await getOwnPosts(id) : await getAuthorPosts(id);
 
   const published = posts.filter((post) => post.published).length;
   const drafts = posts.length - published;
@@ -51,7 +50,7 @@ export default async function Page({ params }: Props) {
           <p className="mt-1 text-sm text-muted">
             {published} {published === 1 ? "post" : "posts"}
             {drafts > 0 && ` · ${drafts} ${drafts === 1 ? "draft" : "drafts"}`}
-            {author.createdAt && ` · Joined ${formatDate(author.createdAt)}`}
+            {author.joinedAt && ` · Joined ${formatDate(author.joinedAt)}`}
           </p>
         </div>
       </header>

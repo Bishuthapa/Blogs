@@ -1,69 +1,51 @@
-import { NextResponse } from "next/server";
+import { getAllPosts } from "@/lib/posts";
+import { FEED_PATH, SITE_NAME, SITE_URL } from "@/lib/site";
+import { postPath } from "@/lib/slug";
 
-interface Blog {
-  _id: string;
-  title: string;
-  description?: string;
-  content?: string;
-  author?: string;
-  createdAt?: string;
-  updatedAt?: string;
-}
+export const dynamic = "force-static";
+export const revalidate = 3600;
 
-async function getAllBlogs(): Promise<Blog[]> {
-  try {
-    const res = await fetch(`${process.env.NEXT_PUBLIC_BASE_URL}/api/blogs`, {
-      cache: "no-store",
-    });
-    if (!res.ok) return [];
-    return res.json();
-  } catch {
-    return [];
-  }
-}
+const MAX_ITEMS = 50;
+
+const ENTITIES: Record<string, string> = {
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+  '"': "&quot;",
+  "'": "&apos;",
+};
+const escapeXml = (text: string) => text.replace(/[&<>"']/g, (char) => ENTITIES[char]);
 
 export async function GET() {
-  const blogs = await getAllBlogs();
-  const baseUrl = "https://bishesh0.com.np";
+  const posts = (await getAllPosts()).slice(0, MAX_ITEMS);
 
-  const rssItems = blogs
-    .map((blog) => {
-      const postUrl = `${baseUrl}/blog/${blog._id}`;
-      const pubDate = blog.createdAt
-        ? new Date(blog.createdAt).toUTCString()
-        : new Date().toUTCString();
-
+  const items = posts
+    .map((post) => {
+      const url = `${SITE_URL}${postPath(post)}`;
       return `
     <item>
-      <title><![CDATA[${blog.title}]]></title>
-      <link>${postUrl}</link>
-      <guid isPermaLink="true">${postUrl}</guid>
-      <description><![CDATA[${blog.description || "Read this post on Blogs."}]]></description>
-      <author>${blog.author || "Bishu Thapa"}</author>
-      <pubDate>${pubDate}</pubDate>
+      <title>${escapeXml(post.title)}</title>
+      <link>${url}</link>
+      <guid isPermaLink="false">${post.id}</guid>
+      <description>${escapeXml(post.excerpt)}</description>
+      <dc:creator>${escapeXml(post.author.username)}</dc:creator>
+      <pubDate>${new Date(post.createdAt).toUTCString()}</pubDate>
     </item>`;
     })
     .join("");
 
   const rss = `<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/">
   <channel>
-    <title>Blogs</title>
-    <link>${baseUrl}</link>
-    <description>A Blogging Platform — thoughts, ideas, and stories worth sharing.</description>
+    <title>${escapeXml(SITE_NAME)}</title>
+    <link>${SITE_URL}</link>
+    <description>Thoughts, ideas, and stories worth sharing.</description>
     <language>en-us</language>
-    <managingEditor>Bishu Thapa</managingEditor>
-    <webMaster>Bishu Thapa</webMaster>
-    <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>
-    <atom:link href="${baseUrl}/feed.xml" rel="self" type="application/rss+xml"/>
-    ${rssItems}
+    <atom:link href="${SITE_URL}${FEED_PATH}" rel="self" type="application/rss+xml"/>${items}
   </channel>
 </rss>`;
 
-  return new NextResponse(rss, {
-    headers: {
-      "Content-Type": "application/xml",
-      "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400",
-    },
+  return new Response(rss, {
+    headers: { "Content-Type": "application/rss+xml; charset=utf-8" },
   });
 }

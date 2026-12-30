@@ -5,6 +5,7 @@ import axios from "axios";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import PostBody from "@/components/PostBody";
+import { postPath } from "@/lib/slug";
 import { countWords, readingMinutes } from "@/lib/text";
 import TagInput from "./TagInput";
 import Toolbar, { handleShortcut } from "./Toolbar";
@@ -93,7 +94,8 @@ export default function PostEditor({ post }: { post?: ExistingPost }) {
         : await axios.post("/api/blogs", body);
       writeLocal(storageKey, null);
       toast.success(!published ? "Draft saved" : post?.published ? "Post updated" : "Post published");
-      router.push(`/blog/${res.data._id}`);
+      const saved = { id: res.data._id, title: res.data.title };
+      router.push(published ? postPath(saved) : `/blog/preview/${saved.id}`);
       router.refresh();
     } catch (err) {
       setSaving(false);

@@ -1,22 +1,23 @@
 import Link from "next/link";
-import { formatDate, readingMinutes, toPlainText } from "@/lib/text";
-import { BlogWithAuthor } from "@/types";
+import { postPath } from "@/lib/slug";
+import { formatDate } from "@/lib/text";
+import type { PostSummary } from "@/types";
 
-type Props = { posts: BlogWithAuthor[]; showAuthor?: boolean };
+type Props = { posts: PostSummary[]; showAuthor?: boolean };
 
 export default function PostList({ posts, showAuthor = true }: Props) {
   return (
     <ul className="divide-y divide-line">
       {posts.map((post) => (
-        <li key={String(post._id)} className="py-8 first:pt-0">
+        <li key={post.id} className="py-8 first:pt-0">
           <article>
             <h2 className="break-words text-2xl font-bold leading-snug tracking-tight">
-              <Link href={`/blog/${post._id}`} className="hover:text-accent">
+              <Link href={post.published ? postPath(post) : `/blog/preview/${post.id}`} className="hover:text-accent">
                 {post.title}
               </Link>
             </h2>
             <p className="mt-2 line-clamp-2 break-words leading-relaxed text-muted">
-              {toPlainText(post.content).slice(0, 300)}
+              {post.excerpt}
             </p>
             <p className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
               {!post.published && (
@@ -27,23 +28,23 @@ export default function PostList({ posts, showAuthor = true }: Props) {
               )}
               {showAuthor && (
                 <>
-                  {post.author.username ? (
+                  {post.author.id ? (
                     <Link
-                      href={`/blog/profile/${post.author._id}`}
+                      href={`/blog/profile/${post.author.id}`}
                       className="font-medium text-foreground hover:text-accent"
                     >
                       {post.author.username}
                     </Link>
                   ) : (
-                    <span>Anonymous</span>
+                    <span>{post.author.username}</span>
                   )}
                   <span aria-hidden>·</span>
                 </>
               )}
-              <time dateTime={new Date(post.createdAt).toISOString()}>{formatDate(post.createdAt)}</time>
+              <time dateTime={post.createdAt}>{formatDate(post.createdAt)}</time>
               <span aria-hidden>·</span>
-              <span>{readingMinutes(post.content)} min read</span>
-              {post.tags?.slice(0, 3).map((tag) => (
+              <span>{post.readingMinutes} min read</span>
+              {post.tags.slice(0, 3).map((tag) => (
                 <span key={tag} className="rounded-full border border-line px-2.5 py-0.5">
                   {tag}
                 </span>
