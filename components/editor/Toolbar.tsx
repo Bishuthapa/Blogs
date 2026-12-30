@@ -1,6 +1,7 @@
 "use client";
 
-import { Bold, Code, Heading2, Italic, Link2, List, ListOrdered, Quote } from "lucide-react";
+import { useRef } from "react";
+import { Bold, Code, Heading2, ImagePlus, Italic, Link2, List, ListOrdered, Quote } from "lucide-react";
 
 type Area = React.RefObject<HTMLTextAreaElement | null>;
 
@@ -12,6 +13,16 @@ function replaceRange(area: HTMLTextAreaElement, start: number, end: number, tex
     area.setRangeText(text, start, end, "end");
     area.dispatchEvent(new Event("input", { bubbles: true }));
   }
+}
+
+/** Insert text without moving the author's cursor or view away from what they are typing. */
+export function insertQuietly(area: HTMLTextAreaElement, position: number, text: string) {
+  const { selectionStart, selectionEnd } = area;
+  const { scrollX, scrollY } = window;
+  const moved = (cursor: number) => (cursor >= position ? cursor + text.length : cursor);
+  replaceRange(area, position, position, text);
+  area.setSelectionRange(moved(selectionStart), moved(selectionEnd));
+  window.scrollTo(scrollX, scrollY);
 }
 
 function wrap(area: HTMLTextAreaElement, before: string, after: string, placeholder: string) {
@@ -59,7 +70,13 @@ export function handleShortcut(e: React.KeyboardEvent<HTMLTextAreaElement>) {
   action.run(e.currentTarget);
 }
 
-export default function Toolbar({ area }: { area: Area }) {
+const BUTTON = "rounded-md p-2 text-muted hover:bg-foreground/5 hover:text-foreground";
+
+type Props = { area: Area; onPictures: (files: File[]) => void };
+
+export default function Toolbar({ area, onPictures }: Props) {
+  const fileInput = useRef<HTMLInputElement>(null);
+
   return (
     <div role="group" aria-label="Formatting" className="flex flex-wrap gap-1">
       {ACTIONS.map(({ label, key, icon: Icon, run }) => (
@@ -71,11 +88,33 @@ export default function Toolbar({ area }: { area: Area }) {
           // Keep the text selection when the button is pressed.
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => area.current && run(area.current)}
-          className="rounded-md p-2 text-muted hover:bg-foreground/5 hover:text-foreground"
+          className={BUTTON}
         >
           <Icon className="h-4.5 w-4.5" />
         </button>
       ))}
+      <button
+        type="button"
+        aria-label="Add pictures"
+        title="Add pictures (you can also paste or drop them)"
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={() => fileInput.current?.click()}
+        className={BUTTON}
+      >
+        <ImagePlus className="h-4.5 w-4.5" />
+      </button>
+      <input
+        ref={fileInput}
+        type="file"
+        hidden
+        multiple
+        accept="image/jpeg,image/png,image/webp,image/gif"
+        onChange={(e) => {
+          onPictures(Array.from(e.target.files ?? []));
+          // Allows choosing the same file again.
+          e.target.value = "";
+        }}
+      />
     </div>
   );
 }

@@ -3,10 +3,14 @@
 // such as thousands of "[" cannot make matching slow.
 const LINK = /!?\[([^\[\]]{0,1000})\]\((?:[^()]|\([^()]{0,500}\)){0,2000}\)/g;
 
+// Descriptions of pictures are not part of the text.
+const IMAGE = new RegExp(LINK.source.replace("!?", "!"), "g");
+
 /** Markdown to plain text, for card excerpts and word counts. */
 export function toPlainText(markdown: string): string {
   return markdown
     .replace(/^[ \t]*(```|~~~).*$/gm, "")
+    .replace(IMAGE, "")
     .replace(LINK, "$1")
     .replace(/^ {0,3}(#{1,6}[ \t]+|>[ \t]?|[-*+][ \t]+|\d{1,9}\.[ \t]+)/gm, "")
     .replace(/(\*\*|__|~~|`)/g, "")

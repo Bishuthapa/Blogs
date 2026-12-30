@@ -10,6 +10,7 @@
     "test": "node tests/run.mjs"
   },
   "dependencies": {
+    "@vercel/blob": "^2.9.0",
     "axios": "^1.23.0",
     "bcryptjs": "^3.0.3",
     "dotenv": "^17.2.3",
