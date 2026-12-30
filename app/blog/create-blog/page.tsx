@@ -49,7 +49,9 @@ export default function Blog() {
                 published: true,
             });
 
-            route.push(data.published ? "/blog" : `/blog/${res.data._id}`) 
+            route.push(data.published ? "/blog" : `/blog/preview/${res.data._id}`);
+            // Drop pages the browser already prefetched, so the new post shows.
+            route.refresh();
         } catch (err) {
             if (err instanceof Error)
                 console.log(err);
