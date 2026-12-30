@@ -3,6 +3,7 @@ import { User } from "@/core/models/User.model"
 import { NextResponse } from "next/server"
 import connectDB from "@/lib/db";
 import { getBlogs } from "@/lib/get-blogs";
+import { revalidatePosts } from "@/lib/posts";
 import { getCurrentUser } from "@/lib/auth";
 import { CreateBlogSchema } from "@/validators/blogSchema";
 
@@ -43,6 +44,7 @@ export async function POST(request: Request) {
         }
 
         const blog = await Blog.create({ ...result.data, author: user._id });
+        revalidatePosts();
         return NextResponse.json(blog, { status: 201 });
     } catch (e) {
         console.error("POST /api/blogs error:", e);
