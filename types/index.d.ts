@@ -24,6 +24,20 @@ export type BlogWithAuthor = {
   };
 };
 
+/** A post as pages receive it: plain JSON values, without the full text. */
+export type PostSummary = {
+  id: string;
+  title: string;
+  excerpt: string;
+  tags: string[];
+  published: boolean;
+  createdAt: string;
+  updatedAt: string;
+  author: { id: string; username: string };
+};
+
+export type Post = PostSummary & { content: string };
+
 export interface creatBlog {
     title: string,
     author : string,
