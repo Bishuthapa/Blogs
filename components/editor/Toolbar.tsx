@@ -31,8 +31,10 @@ function link(area: HTMLTextAreaElement) {
 
 function prefixLines(area: HTMLTextAreaElement, prefix: (index: number) => string) {
   const { selectionStart, selectionEnd, value } = area;
-  const start = value.lastIndexOf("\n", selectionStart - 1) + 1;
-  const nextBreak = value.indexOf("\n", selectionEnd);
+  const start = selectionStart === 0 ? 0 : value.lastIndexOf("\n", selectionStart - 1) + 1;
+  // A selection that ends right after a line break does not include the next line.
+  const lastSelected = selectionEnd > selectionStart ? selectionEnd - 1 : selectionEnd;
+  const nextBreak = value.indexOf("\n", lastSelected);
   const end = nextBreak === -1 ? value.length : nextBreak;
   const lines = value.slice(start, end).split("\n");
   replaceRange(area, start, end, lines.map((line, i) => prefix(i) + line).join("\n"));
