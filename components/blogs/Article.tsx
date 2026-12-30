@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
+import DeletePost from "@/components/DeletePost";
 import EditLink from "@/components/EditLink";
 import PostBody from "@/components/PostBody";
 import { formatDate } from "@/lib/text";
@@ -12,7 +13,10 @@ export default function Article({ post }: { post: Post }) {
         <Link href="/blog" className="-ml-1 inline-flex items-center gap-1 text-muted hover:text-foreground">
           <ChevronLeft className="h-4 w-4" /> All posts
         </Link>
-        <EditLink postId={post.id} authorId={post.author.id} />
+        <div className="flex items-center gap-2">
+          <DeletePost postId={post.id} title={post.title} authorId={post.author.id} />
+          <EditLink postId={post.id} authorId={post.author.id} />
+        </div>
       </div>
 
       <article className="pt-10">
