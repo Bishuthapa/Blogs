@@ -1,12 +1,16 @@
+// [label](address), with one level of brackets allowed inside the address.
+// Labels stop at the next bracket and lengths are limited, so hostile text
+// such as thousands of "[" cannot make matching slow.
+const LINK = /!?\[([^\[\]]{0,1000})\]\((?:[^()]|\([^()]{0,500}\)){0,2000}\)/g;
+
 /** Markdown to plain text, for card excerpts and word counts. */
 export function toPlainText(markdown: string): string {
   return markdown
-    .replace(/^\s*(```|~~~).*$/gm, "")
-    .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/^\s{0,3}(#{1,6}\s+|>\s?|[-*+]\s+|\d+\.\s+)/gm, "")
+    .replace(/^[ \t]*(```|~~~).*$/gm, "")
+    .replace(LINK, "$1")
+    .replace(/^ {0,3}(#{1,6}[ \t]+|>[ \t]?|[-*+][ \t]+|\d{1,9}\.[ \t]+)/gm, "")
     .replace(/(\*\*|__|~~|`)/g, "")
-    .replace(/(^|[^\w*])\*(\S(?:[^*]*\S)?)\*(?!\w)/g, "$1$2")
+    .replace(/(^|[^\w*])\*([^\s*](?:[^*\n]{0,1000}[^\s*])?)\*(?!\w)/g, "$1$2")
     .replace(/\s+/g, " ")
     .trim();
 }

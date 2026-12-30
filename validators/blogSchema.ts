@@ -5,7 +5,11 @@ const title = z
     .trim()
     .min(1, "Title is required")
     .max(200, "Title cannot exceed 200 characters");
-const content = z.string().trim().min(1, "Content is required");
+const content = z
+    .string()
+    .trim()
+    .min(1, "Content is required")
+    .max(100_000, "Content cannot exceed 100,000 characters");
 const tags = z.array(z.string());
 
 export const CreateBlogSchema = z.object({
