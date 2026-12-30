@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "react-hot-toast";
 import NavWrapper from "@/components/NavWrapper";
+import { FEED_PATH, SITE_NAME, SITE_URL } from "@/lib/site";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -14,45 +15,8 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-// export const metadata: Metadata = {
-//   title: "Blogs",
-//   description: "A Blogging Platform",
-//   authors: [{ name: "Bishu Thapa", url: "https://github.com/Bishuthapa" }, {name: "Bishesh Thapa", url: "https://github.com/bishuthapa"}],
-//   keywords: ["Blogs", "Blog", "Blogging", "Blogging Platform", "Nextjs", "Bishu blog", "Bishu blogs"],
-//   icons: {
-//     icon: "/window.svg",
-//   },
-//   openGraph: {
-//     type: "website",
-//     locale: "en_US",
-//     url: "/",
-//     siteName: "Blogs",
-//     title: "Blogs",
-//     description: "A Blogging Platform",
-//     images: [
-//       {
-//         url: "/api/og",
-//         width: 1200,
-//         height: 630,
-//         alt: "Blogs",
-//       },
-//     ],
-//   },
-//   twitter: {
-//     card: "summary_large_image",
-//     title: "Blogs",
-//     description: "A Blogging Platform",
-//     images: ["/api/og"],
-//   },
-//   robots: {
-//     index: true,
-//     follow: true,
-//   },
-
-// };
-
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000"),
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "Blogs",
     template: "%s | Blogs",
@@ -67,32 +31,22 @@ export const metadata: Metadata = {
     icon: "/window.svg",
   },
   alternates: {
-    canonical: "/",
+    // Canonical links are set per page. Set here, every page would claim to be the homepage.
     types: {
-      "application/rss+xml": "https://bishesh0.com.np/feed.xml",
+      "application/rss+xml": FEED_PATH,
     },
   },
   openGraph: {
     type: "website",
     locale: "en_US",
-    url: "/",
-    siteName: "Bishu Blogs",
+    siteName: SITE_NAME,
     title: "Blogs",
     description: "A Blogging Platform",
-    images: [
-      {
-        url: "/api/og",
-        width: 1200,
-        height: 630,
-        alt: "Blogs",
-      },
-    ],
   },
   twitter: {
     card: "summary_large_image",
     title: "Blogs",
     description: "A Blogging Platform",
-    images: ["/api/og"],
   },
   robots: {
     index: true,
